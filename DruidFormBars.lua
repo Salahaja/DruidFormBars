@@ -42,7 +42,14 @@ local BARS = {
 }
 
 -- Slot sets a bar can borrow. Page N holds action slots (N-1)*12+1 to N*12.
+-- Pages 11 and 8 belong to no bar. Page 11 is only used for possession and
+-- skyriding, which Forever's content barely has; page 8 is Tree of Life's bar
+-- (and Prowl's in other versions), but Prowl doesn't use it on Forever (tested
+-- 2026-12-20). Page 12 is left out: the game keeps slots 133-144 for totems.
+local TREE_OF_LIFE = 33891
 local SOURCES = {
+	{ page = 11, label = "Hidden page 11 (121-132)" },
+	{ page = 8, label = "Hidden page 8 (85-96)" },
 	{ page = 2, label = "Bar 1 page 2 (13-24)" },
 	{ page = 6, label = "Bar 2 slots (61-72)", owner = "MultiBarBottomLeft" },
 	{ page = 5, label = "Bar 3 slots (49-60)", owner = "MultiBarBottomRight" },
@@ -66,7 +73,7 @@ local DB -- DruidFormBarsDB, per character
 
 local function DefaultSettings()
 	return {
-		pages = { MultiBarBottomLeft = { cat = 13, bear = 14, moonkin = 15 } },
+		pages = { MultiBarBottomLeft = { cat = 11, bear = 8, moonkin = 15 } },
 		autoReshift = true,
 		mainPages = {},
 	}
@@ -613,6 +620,22 @@ local function SetPage(barFrame, kind, page)
 	end
 end
 
+-- Page 8 is only in the game's way if your main bar ever pages to it.
+local function PageEightTaken()
+	for index = 1, GetNumShapeshiftForms() do
+		local _, _, _, spellID = GetShapeshiftFormInfo(index)
+		if spellID == TREE_OF_LIFE then
+			return true
+		end
+	end
+	for _, page in pairs(DB.mainPages) do
+		if page == 8 then
+			return true
+		end
+	end
+	return false
+end
+
 local function GetWarnings()
 	local lines = {}
 	for _, kind in ipairs(FORM_KINDS) do
@@ -632,6 +655,8 @@ local function GetWarnings()
 				end
 				if page == 2 then
 					lines[#lines + 1] = ("%s: %s uses Bar 1 page 2. Only do that if you never page your main bar."):format(FORM_LABEL[kind], bar.label)
+				elseif page == 8 and PageEightTaken() then
+					lines[#lines + 1] = ("%s: %s uses page 8, but your main bar uses page 8 in Tree of Life, so these abilities show there too."):format(FORM_LABEL[kind], bar.label)
 				end
 			end
 		end
@@ -651,7 +676,7 @@ local function CreatePanel()
 	intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
 	intro:SetWidth(600)
 	intro:SetJustifyH("LEFT")
-	intro:SetText("Each bar can show its own 12 slots in Cat, Bear and Moonkin Form, borrowed from a bar you don't use. Pick a set for each, then use Preview (or shift into the form) and drag abilities onto the bar.")
+	intro:SetText("Each bar can show its own 12 slots in Cat, Bear and Moonkin Form, taken from a hidden page or borrowed from a bar you don't use. Pick a set for each, then use Preview (or shift into the form) and drag abilities onto the bar.")
 
 	local COLS = { 150, 310, 470 }
 	local ROW_TOP, ROW_STEP = -100, -34
@@ -785,6 +810,19 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		DB = DruidFormBarsDB
 		DB.pages = DB.pages or {}
 		DB.mainPages = DB.mainPages or {}
+		-- A set this version doesn't offer (page 12, offered by a test build of
+		-- 1.3.0 before it turned out to be totem-only) goes back to Normal.
+		for _, bar in ipairs(BARS) do
+			local saved = DB.pages[bar.frame]
+			for _, kind in ipairs(FORM_KINDS) do
+				local page = saved and saved[kind]
+				if page and not SOURCE_BY_PAGE[page] then
+					saved[kind] = nil
+					Print(("%s in %s Form was set to page %d, which %s, so it's back to Normal."):format(bar.label, FORM_LABEL[kind], page,
+						page == 12 and "the game keeps for totems" or "isn't offered any more"))
+				end
+			end
+		end
 		if DB.autoReshift == nil then
 			DB.autoReshift = true
 		end
