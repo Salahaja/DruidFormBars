@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Druid Form Bars
+## Notes: Druids: action bars 2-8 can switch by form, the main bar stays on the form page after a reshift, and an AutoReshift macro. Settings: Options > AddOns, or /formbars.
+## Version: 1.2.0
+## SavedVariablesPerCharacter: DruidFormBarsDB
+
+DruidFormBars.lua
