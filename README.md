@@ -14,6 +14,24 @@ A WoW Forever addon for druids. Reshift out of a slow or root without your actio
 
 Download the latest `DruidFormBars-<version>.zip` from the [Releases](https://github.com/Salahaja/DruidFormBars/releases) page and extract it into `World of Warcraft\_forever_\Interface\AddOns\`. You should end up with `Interface\AddOns\DruidFormBars\DruidFormBars.toc`. Do **not** use the "Source code" links. Then restart the game fully: a new addon isn't picked up by `/reload`.
 
+## If the AutoReshift macro isn't there
+
+Sometimes the addon can't make the macro. If so, make it yourself:
+
+1. Type `/macro` and click **New**. Either tab works.
+2. Give it any name and pick the red question mark icon, so the icon can follow your form.
+3. Paste this as the macro text:
+
+   ```
+   #showtooltip
+   #DruidFormBars
+   /click DruidFormBarsReshift
+   ```
+
+4. Drag it to your bar.
+
+Keep the `#DruidFormBars` line. After your next `/reload`, the addon fills in the first line for your forms, so the icon shows the form it will cast. `/formbars status` should then end with `reshift macro: <your macro's name> ... - ready`. The macro only works while the addon is installed.
+
 ## Commands
 
 - `/formbars` opens the settings.
